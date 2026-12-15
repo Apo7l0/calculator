@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Современный Калькулятор</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифта Inter и JetBrains Mono для чисел -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        calcBg: '#121214',
+                        panelBg: '#1c1c1f',
+                        btnDark: '#27272a',
+                        btnDarkHover: '#3f3f46',
+                        btnLight: '#3a3a40',
+                        btnLightHover: '#52525b',
+                        accentOrange: '#ff9f0a',
+                        accentOrangeHover: '#ffb340',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-br from-zinc-950 via-neutral-900 to-stone-950 text-white min-h-screen flex items-center justify-center p-4 font-sans selection:bg-orange-500/30">
+
+    <!-- Главный контейнер приложения -->
+    <div class="relative flex flex-col md:flex-row bg-calcBg/90 backdrop-blur-xl border border-zinc-800/80 rounded-3xl shadow-2xl overflow-hidden max-w-4xl w-full transition-all duration-300">
+        
+        <!-- Основной блок калькулятора -->
+        <div class="flex-1 flex flex-col justify-between p-5 sm:p-7 z-10 bg-calcBg">
+            
+            <!-- Верхняя панель: заголовок и кнопка истории (для мобильных и десктопа) -->
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-red-500/80"></span>
+                    <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+                    <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+                    <span class="ml-2 text-xs font-medium text-zinc-400 tracking-wider uppercase">Калькулятор</span>
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <!-- Кнопка копирования результата -->
+                    <button id="copy-btn" title="Копировать результат" class="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800/70 transition-all active:scale-95 flex items-center gap-1.5 text-xs">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        <span id="copy-text" class="hidden sm:inline">Копировать</span>
+                    </button>
+
+                    <!-- Кнопка открытия/закрытия истории на мобильных устройствах -->
+                    <button id="toggle-history-btn" title="История вычислений" class="md:hidden p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800/70 transition-all active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Дисплей калькулятора -->
+            <div class="bg-panelBg/70 border border-zinc-800/60 rounded-2xl p-4 sm:p-5 mb-5 flex flex-col justify-end items-end min-h-[120px] sm:min-h-[140px] shadow-inner overflow-hidden">
+                <!-- Верхняя строка: текущее выражение -->
+                <div id="expression-display" class="text-zinc-400 text-sm sm:text-base font-mono min-h-[24px] w-full text-right overflow-x-auto whitespace-nowrap scrollbar-none mb-1 transition-all">
+                    <!-- Выражение будет подставляться сюда -->
+                </div>
+                
+                <!-- Нижняя строка: текущий ввод или результат -->
+                <div id="result-display" class="text-white text-4xl sm:text-5xl font-semibold font-mono tracking-tight w-full text-right overflow-x-auto whitespace-nowrap scrollbar-none transition-all">
+                    0
+                </div>
+            </div>
+
+            <!-- Сетка кнопок (4 колонки, 5 рядов) -->
+            <div class="grid grid-cols-4 gap-2.5 sm:gap-3.5 select-none">
+                <!-- Ряд 1 -->
+                <button data-action="clear" id="btn-ac" class="calc-btn bg-btnLight hover:bg-btnLightHover text-zinc-100 font-medium text-lg sm:text-xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    AC
+                </button>
+                <button data-action="backspace" class="calc-btn bg-btnLight hover:bg-btnLightHover text-zinc-100 font-medium text-lg sm:text-xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm flex items-center justify-center" title="Удалить символ (Backspace)">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z" />
+                    </svg>
+                </button>
+                <button data-action="percent" class="calc-btn bg-btnLight hover:bg-btnLightHover text-zinc-100 font-medium text-lg sm:text-xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    %
+                </button>
+                <button data-operator="/" class="calc-btn operator-btn bg-accentOrange hover:bg-accentOrangeHover text-white font-semibold text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-md shadow-orange-500/10">
+                    ÷
+                </button>
+
+                <!-- Ряд 2 -->
+                <button data-number="7" class="calc-btn bg-btnDark hover:bg-btnDarkHover text-white font-medium text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    7
+                </button>
+                <button data-number="8" class="calc-btn bg-btnDark hover:bg-btnDarkHover text-white font-medium text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    8
+                </button>
+                <button data-number="9" class="calc-btn bg-btnDark hover:bg-btnDarkHover text-white font-medium text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    9
+                </button>
+                <button data-operator="*" class="calc-btn operator-btn bg-accentOrange hover:bg-accentOrangeHover text-white font-semibold text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-md shadow-orange-500/10">
+                    ×
+                </button>
+
+                <!-- Ряд 3 -->
+                <button data-number="4" class="calc-btn bg-btnDark hover:bg-btnDarkHover text-white font-medium text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    4
+                </button>
+                <button data-number="5" class="calc-btn bg-btnDark hover:bg-btnDarkHover text-white font-medium text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    5
+                </button>
+                <button data-number="6" class="calc-btn bg-btnDark hover:bg-btnDarkHover text-white font-medium text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    6
+                </button>
+                <button data-operator="-" class="calc-btn operator-btn bg-accentOrange hover:bg-accentOrangeHover text-white font-semibold text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-md shadow-orange-500/10">
+                    −
+                </button>
+
+                <!-- Ряд 4 -->
+                <button data-number="1" class="calc-btn bg-btnDark hover:bg-btnDarkHover text-white font-medium text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    1
+                </button>
+                <button data-number="2" class="calc-btn bg-btnDark hover:bg-btnDarkHover text-white font-medium text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    2
+                </button>
+                <button data-number="3" class="calc-btn bg-btnDark hover:bg-btnDarkHover text-white font-medium text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    3
+                </button>
+                <button data-operator="+" class="calc-btn operator-btn bg-accentOrange hover:bg-accentOrangeHover text-white font-semibold text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-md shadow-orange-500/10">
+                    +
+                </button>
+
+                <!-- Ряд 5 -->
+                <button data-action="negate" class="calc-btn bg-btnDark hover:bg-btnDarkHover text-white font-medium text-lg sm:text-xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    +/−
+                </button>
+                <button data-number="0" class="calc-btn bg-btnDark hover:bg-btnDarkHover text-white font-medium text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    0
+                </button>
+                <button data-action="decimal" class="calc-btn bg-btnDark hover:bg-btnDarkHover text-white font-medium text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-sm">
+                    .
+                </button>
+                <button data-action="equals" class="calc-btn bg-accentOrange hover:bg-accentOrangeHover text-white font-semibold text-xl sm:text-2xl py-3.5 sm:py-4 rounded-2xl transition-all duration-150 active:scale-95 shadow-md shadow-orange-500/20">
+                    =
+                </button>
+            </div>
+
+            <!-- Подсказка по горячим клавишам (только на десктопе) -->
+            <div class="hidden sm:flex justify-between items-center mt-4 pt-3 border-t border-zinc-800/60 text-[11px] text-zinc-500">
+                <span>Поддержка клавиатуры: 0-9, +, -, *, /, Enter, Backspace</span>
+                <span>Esc — сброс</span>
+            </div>
+        </div>
+
+        <!-- Боковая панель / Выдвижная шторка истории вычислений -->
+        <div id="history-panel" class="fixed inset-0 md:static md:w-80 bg-panelBg/95 md:bg-panelBg/60 backdrop-blur-xl border-t md:border-t-0 md:border-l border-zinc-800/80 p-5 sm:p-6 flex flex-col justify-between transition-transform duration-300 translate-y-full md:translate-y-0 z-20">
+            
+            <div class="flex flex-col h-full overflow-hidden">
+                <!-- Заголовок панели истории -->
+                <div class="flex items-center justify-between pb-4 border-b border-zinc-800/80">
+                    <div class="flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-accentOrange" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <h2 class="font-semibold text-sm tracking-wide text-zinc-200">История вычислений</h2>
+                    </div>
+                    
+                    <div class="flex items-center gap-1">
+                        <!-- Кнопка очистки истории -->
+                        <button id="clear-history-btn" title="Очистить историю" class="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition-colors hidden">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                        <!-- Кнопка закрытия истории на мобильных устройствах -->
+                        <button id="close-history-btn" class="md:hidden p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Список записей истории -->
+                <div id="history-list" class="flex-1 overflow-y-auto py-3 space-y-2.5 pr-1">
+                    <!-- Состояние пустой истории -->
+                    <div id="empty-history-msg" class="h-full flex flex-col items-center justify-center text-center text-zinc-500 py-10">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 mb-2 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        <p class="text-xs">История пуста</p>
+                        <p class="text-[11px] text-zinc-600 mt-1">Выполните вычисление, чтобы оно появилось здесь</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Подсказка внизу истории -->
+            <div class="pt-3 border-t border-zinc-800/80 text-[11px] text-zinc-500 text-center">
+                Нажмите на результат, чтобы подставить его
+            </div>
+        </div>
+    </div>
+
+    <!-- Уведомление (Toast) для копирования или ошибок -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-zinc-800 border border-zinc-700 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-300 z-50">
+        Скопировано в буфер обмена
+    </div>
+
+    <script>
+        /**
+         * Класс, реализующий логику современного калькулятора
+         */
+        class Calculator {
+            constructor() {
+                // Элементы дисплея
+                this.expressionDisplay = document.getElementById('expression-display');
+                this.resultDisplay = document.getElementById('result-display');
+                this.btnAc = document.getElementById('btn-ac');
+                
+                // Элементы истории
+                this.historyList = document.getElementById('history-list');
+                this.emptyHistoryMsg = document.getElementById('empty-history-msg');
+                this.clearHistoryBtn = document.getElementById('clear-history-btn');
+                
+                // Состояние калькулятора
+                this.currentInput = '0';        // Текущее вводимое число
+                this.previousInput = '';        // Предыдущий операнд
+                this.operator = null;           // Выбранный оператор (+, -, *, /)
+                this.shouldResetScreen = false; // Флаг сброса экрана при следующем вводе цифры
+                this.isError = false;           // Флаг состояния ошибки
+                this.history = [];              // Массив истории вычислений
+
+                this.initEventListeners();
+                this.updateDisplay();
+            }
+
+            /**
+             * Инициализация всех обработчиков событий (клики и клавиатура)
+             */
+            initEventListeners() {
+                // Обработка кликов по цифрам
+                document.querySelectorAll('[data-number]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.appendNumber(btn.dataset.number);
+                    });
+                });
+
+                // Обработка кликов по операторам
+                document.querySelectorAll('[data-operator]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.chooseOperator(btn.dataset.operator);
+                    });
+                });
+
+                // Обработка специальных действий
+                document.querySelectorAll('[data-action]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const action = btn.dataset.action;
+                        if (action === 'clear') this.clear();
+                        if (action === 'backspace') this.backspace();
+                        if (action === 'percent') this.percentage();
+                        if (action === 'negate') this.negate();
+                        if (action === 'decimal') this.appendDecimal();
+                        if (action === 'equals') this.compute();
+                    });
+                });
+
+                // Очистка истории
+                this.clearHistoryBtn.addEventListener('click', () => this.clearHistory());
+
+                // Мобильное переключение истории
+                const historyPanel = document.getElementById('history-panel');
+                document.getElementById('toggle-history-btn').addEventListener('click', () => {
+                    historyPanel.classList.remove('translate-y-full');
+                });
+                document.getElementById('close-history-btn').addEventListener('click', () => {
+                    historyPanel.classList.add('translate-y-full');
+                });
+
+                // Копирование результата
+                document.getElementById('copy-btn').addEventListener('click', () => this.copyResult());
+
+                // Поддержка ввода с клавиатуры
+                document.addEventListener('keydown', (e) => this.handleKeyboardInput(e));
+            }
+
+            /**
+             * Обработка нажатий клавиш физической клавиатуры
+             */
+            handleKeyboardInput(e) {
+                // Игнорируем сочетания с Ctrl/Cmd (кроме копирования)
+                if (e.ctrlKey || e.metaKey) return;
+
+                const key = e.key;
+                let targetBtn = null;
+
+                if (key >= '0' && key <= '9') {
+                    e.preventDefault();
+                    this.appendNumber(key);
+                    targetBtn = document.querySelector(`[data-number="${key}"]`);
+                } else if (key === '.' || key === ',') {
+                    e.preventDefault();
+                    this.appendDecimal();
+                    targetBtn = document.querySelector('[data-action="decimal"]');
+                } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                    e.preventDefault();
+                    this.chooseOperator(key);
+                    targetBtn = document.querySelector(`[data-operator="${key}"]`);
+                } else if (key === '%') {
+                    e.preventDefault();
+                    this.percentage();
+                    targetBtn = document.querySelector('[data-action="percent"]');
+                } else if (key === 'Enter' || key === '=') {
+                    e.preventDefault();
+                    this.compute();
+                    targetBtn = document.querySelector('[data-action="equals"]');
+                } else if (key === 'Backspace') {
+                    e.preventDefault();
+                    this.backspace();
+                    targetBtn = document.querySelector('[data-action="backspace"]');
+                } else if (key === 'Escape' || key === 'Delete') {
+                    e.preventDefault();
+                    this.clear();
+                    targetBtn = document.querySelector('[data-action="clear"]');
+                }
+
+                // Визуальная подсветка нажатой кнопки при работе с клавиатуры
+                if (targetBtn) {
+                    targetBtn.classList.add('scale-95', 'brightness-125');
+                    setTimeout(() => {
+                        targetBtn.classList.remove('scale-95', 'brightness-125');
+                    }, 120);
+                }
+            }
+
+            /**
+             * Добавление цифры к текущему вводу
+             */
+            appendNumber(number) {
+                if (this.isError) {
+                    this.clear();
+                }
+
+                if (this.shouldResetScreen) {
+                    this.currentInput = number;
+                    this.shouldResetScreen = false;
+                } else {
+                    // Ограничение длины ввода для читаемости (до 15 цифр)
+                    if (this.currentInput.replace(/[^0-9]/g, '').length >= 15) return;
+                    
+                    this.currentInput = this.currentInput === '0' ? number : this.currentInput + number;
+                }
+                this.updateDisplay();
+            }
+
+            /**
+             * Добавление десятичной точки
+             */
+            appendDecimal() {
+                if (this.isError) {
+                    this.clear();
+                }
+
+                if (this.shouldResetScreen) {
+                    this.currentInput = '0.';
+                    this.shouldResetScreen = false;
+                    this.updateDisplay();
+                    return;
+                }
+
+                if (!this.currentInput.includes('.')) {
+                    this.currentInput += '.';
+                    this.updateDisplay();
+                }
+            }
+
+            /**
+             * Смена знака числа (+/-)
+             */
+            negate() {
+                if (this.isError || this.currentInput === '0') return;
+                
+                if (this.currentInput.startsWith('-')) {
+                    this.currentInput = this.currentInput.slice(1);
+                } else {
+                    this.currentInput = '-' + this.currentInput;
+                }
+                this.updateDisplay();
+            }
+
+            /**
+             * Вычисление процента (%)
+             */
+            percentage() {
+                if (this.isError) return;
+                const current = parseFloat(this.currentInput);
+                if (isNaN(current)) return;
+
+                let result;
+                // Если есть предыдущий операнд и операция + или -, считаем процент от первого числа (как в iOS)
+                if (this.previousInput !== '' && (this.operator === '+' || this.operator === '-')) {
+                    const prev = parseFloat(this.previousInput);
+                    result = (prev * current) / 100;
+                } else {
+                    result = current / 100;
+                }
+
+                this.currentInput = this.formatPrecision(result).toString();
+                this.updateDisplay();
+            }
+
+            /**
+             * Выбор арифметического оператора
+             */
+            chooseOperator(op) {
+                if (this.isError) {
+                    this.clear();
+                }
+
+                // Если оператор уже выбран и пользователь просто меняет его до ввода нового числа
+                if (this.operator !== null && this.shouldResetScreen) {
+                    this.operator = op;
+                    this.updateDisplay();
+                    return;
+                }
+
+                // Если уже есть предыдущее число, вычисляем промежуточный результат
+                if (this.previousInput !== '') {
+                    this.compute(false);
+                    if (this.isError) return;
+                }
+
+                this.operator = op;
+                this.previousInput = this.currentInput;
+                this.shouldResetScreen = true;
+                this.updateDisplay();
+            }
+
+            /**
+             * Выполнение вычисления (=)
+             */
+            compute(saveToHistory = true) {
+                if (this.operator === null || this.shouldResetScreen || this.isError) return;
+
+                const prev = parseFloat(this.previousInput);
+                const current = parseFloat(this.currentInput);
+
+                if (isNaN(prev) || isNaN(current)) return;
+
+                let computation;
+                const opSymbol = this.getOperatorSymbol(this.operator);
+                const expressionStr = `${this.formatNumber(this.previousInput)} ${opSymbol} ${this.formatNumber(this.currentInput)}`;
+
+                switch (this.operator) {
+                    case '+':
+                        computation = prev + current;
+                        break;
+                    case '-':
+                        computation = prev - current;
+                        break;
+                    case '*':
+                        computation = prev * current;
+                        break;
+                    case '/':
+                        if (current === 0) {
+                            this.triggerError('Ошибка');
+                            return;
+                        }
+                        computation = prev / current;
+                        break;
+                    default:
+                        return;
+                }
+
+                // Проверка на переполнение или NaN
+                if (!isFinite(computation) || isNaN(computation)) {
+                    this.triggerError('Ошибка');
+                    return;
+                }
+
+                const formattedResult = this.formatPrecision(computation).toString();
+
+                if (saveToHistory) {
+                    this.addToHistory(expressionStr, formattedResult);
+                    this.expressionDisplay.textContent = `${expressionStr} =`;
+                }
+
+                this.currentInput = formattedResult;
+                this.operator = null;
+                this.previousInput = '';
+                this.shouldResetScreen = true;
+                this.updateDisplay(saveToHistory);
+            }
+
+            /**
+             * Полный сброс (AC) или сброс текущего ввода (C)
+             */
+            clear() {
+                this.currentInput = '0';
+                this.previousInput = '';
+                this.operator = null;
+                this.shouldResetScreen = false;
+                this.isError = false;
+                this.expressionDisplay.textContent = '';
+                this.updateDisplay();
+            }
+
+            /**
+             * Удаление последнего символа (Backspace)
+             */
+            backspace() {
+                if (this.isError) {
+                    this.clear();
+                    return;
+                }
+
+                if (this.shouldResetScreen) return;
+
+                if (this.currentInput.length === 1 || (this.currentInput.length === 2 && this.currentInput.startsWith('-'))) {
+                    this.currentInput = '0';
+                } else {
+                    this.currentInput = this.currentInput.slice(0, -1);
+                }
+                this.updateDisplay();
+            }
+
+            /**
+             * Обработка ошибок (например, деление на ноль)
+             */
+            triggerError(message) {
+                this.isError = true;
+                this.currentInput = message;
+                this.previousInput = '';
+                this.operator = null;
+                this.shouldResetScreen = true;
+                this.resultDisplay.classList.add('text-red-400');
+                this.updateDisplay();
+            }
+
+            /**
+             * Устранение ошибок точности чисел с плавающей точкой в JS (например, 0.1 + 0.2)
+             */
+            formatPrecision(num) {
+                return Math.round((num + Number.EPSILON) * 1e12) / 1e12;
+            }
+
+            /**
+             * Форматирование числа с разделителями разрядов для красивого отображения
+             */
+            formatNumber(numberStr) {
+                if (this.isError || numberStr === 'Ошибка') return numberStr;
+                if (numberStr === '' || numberStr === '-') return numberStr;
+
+                const parts = numberStr.split('.');
+                const integerPart = parts[0];
+                const decimalPart = parts[1];
+
+                // Форматируем целую часть с пробелами
+                const formattedInteger = parseFloat(integerPart).toLocaleString('ru-RU', {
+                    maximumFractionDigits: 0
+                });
+
+                if (isNaN(parseFloat(integerPart))) return numberStr;
+
+                if (decimalPart !== undefined) {
+                    return `${formattedInteger}.${decimalPart}`;
+                }
+                return formattedInteger;
+            }
+
+            /**
+             * Получение красивого символа оператора
+             */
+            getOperatorSymbol(op) {
+                const map = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+                return map[op] || op;
+            }
+
+            /**
+             * Обновление UI дисплея и активных состояний кнопок
+             */
+            updateDisplay(keepExpression = false) {
+                if (!this.isError) {
+                    this.resultDisplay.classList.remove('text-red-400');
+                }
+
+                // Адаптивный размер шрифта для длинных чисел
+                const displayText = this.formatNumber(this.currentInput);
+                this.resultDisplay.textContent = displayText;
+
+                if (displayText.length > 13) {
+                    this.resultDisplay.className = 'text-white text-2xl sm:text-3xl font-semibold font-mono tracking-tight w-full text-right overflow-x-auto whitespace-nowrap transition-all';
+                } else if (displayText.length > 9) {
+                    this.resultDisplay.className = 'text-white text-3xl sm:text-4xl font-semibold font-mono tracking-tight w-full text-right overflow-x-auto whitespace-nowrap transition-all';
+                } else {
+                    this.resultDisplay.className = 'text-white text-4xl sm:text-5xl font-semibold font-mono tracking-tight w-full text-right overflow-x-auto whitespace-nowrap transition-all';
+                }
+
+                if (this.isError) {
+                    this.resultDisplay.classList.add('text-red-400');
+                }
+
+                // Обновление верхней строки выражения
+                if (!keepExpression) {
+                    if (this.operator !== null && this.previousInput !== '') {
+                        this.expressionDisplay.textContent = `${this.formatNumber(this.previousInput)} ${this.getOperatorSymbol(this.operator)}`;
+                    } else if (!this.shouldResetScreen) {
+                        this.expressionDisplay.textContent = '';
+                    }
+                }
+
+                // Обновление текста кнопки AC / C
+                this.btnAc.textContent = (this.currentInput !== '0' || this.previousInput !== '' || this.isError) ? 'C' : 'AC';
+
+                // Подсветка активного оператора
+                document.querySelectorAll('.operator-btn').forEach(btn => {
+                    if (btn.dataset.operator === this.operator && this.shouldResetScreen) {
+                        btn.classList.add('ring-2', 'ring-white', 'bg-white', 'text-accentOrange');
+                        btn.classList.remove('bg-accentOrange', 'text-white');
+                    } else {
+                        btn.classList.remove('ring-2', 'ring-white', 'bg-white', 'text-accentOrange');
+                        btn.classList.add('bg-accentOrange', 'text-white');
+                    }
+                });
+            }
+
+            /**
+             * Добавление записи в историю вычислений
+             */
+            addToHistory(expression, result) {
+                this.history.unshift({ expression, result });
+                // Храним максимум 30 последних операций
+                if (this.history.length > 30) {
+                    this.history.pop();
+                }
+                this.renderHistory();
+            }
+
+            /**
+             * Отрисовка списка истории
+             */
+            renderHistory() {
+                if (this.history.length === 0) {
+                    this.emptyHistoryMsg.classList.remove('hidden');
+                    this.clearHistoryBtn.classList.add('hidden');
+                    // Удаляем все карточки, кроме сообщения о пустоте
+                    Array.from(this.historyList.children).forEach(child => {
+                        if (child.id !== 'empty-history-msg') child.remove();
+                    });
+                    return;
+                }
+
+                this.emptyHistoryMsg.classList.add('hidden');
+                this.clearHistoryBtn.classList.remove('hidden');
+
+                // Очищаем старые элементы
+                Array.from(this.historyList.children).forEach(child => {
+                    if (child.id !== 'empty-history-msg') child.remove();
+                });
+
+                this.history.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'group bg-zinc-900/80 hover:bg-zinc-800/90 border border-zinc-800/60 hover:border-zinc-700 rounded-xl p-3 cursor-pointer transition-all duration-150 active:scale-[0.98] text-right';
+                    card.title = 'Нажмите, чтобы подставить результат';
+
+                    const exprEl = document.createElement('div');
+                    exprEl.className = 'text-xs text-zinc-400 font-mono mb-1 truncate';
+                    exprEl.textContent = `${item.expression} =`;
+
+                    const resEl = document.createElement('div');
+                    resEl.className = 'text-base font-semibold text-white group-hover:text-accentOrange font-mono transition-colors truncate';
+                    resEl.textContent = this.formatNumber(item.result);
+
+                    card.appendChild(exprEl);
+                    card.appendChild(resEl);
+
+                    // Подстановка результата при клике на элемент истории
+                    card.addEventListener('click', () => {
+                        if (this.isError) this.clear();
+                        this.currentInput = item.result;
+                        this.shouldResetScreen = false;
+                        this.updateDisplay();
+
+                        // На мобильных устройствах закрываем шторку истории после выбора
+                        const historyPanel = document.getElementById('history-panel');
+                        historyPanel.classList.add('translate-y-full');
+                    });
+
+                    this.historyList.appendChild(card);
+                });
+            }
+
+            /**
+             * Очистка всей истории
+             */
+            clearHistory() {
+                this.history = [];
+                this.renderHistory();
+            }
+
+            /**
+             * Копирование текущего результата в буфер обмена
+             */
+            copyResult() {
+                if (this.isError) return;
+                
+                const textArea = document.createElement('textarea');
+                textArea.value = this.currentInput;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    this.showToast('Результат скопирован: ' + this.formatNumber(this.currentInput));
+                } catch (err) {
+                    this.showToast('Не удалось скопировать');
+                }
+                document.body.removeChild(textArea);
+            }
+
+            /**
+             * Показ всплывающего уведомления
+             */
+            showToast(message) {
+                const toast = document.getElementById('toast');
+                toast.textContent = message;
+                toast.classList.remove('opacity-0', 'translate-y-2');
+                toast.classList.add('opacity-100', 'translate-y-0');
+
+                clearTimeout(this.toastTimeout);
+                this.toastTimeout = setTimeout(() => {
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                    toast.classList.add('opacity-0', 'translate-y-2');
+                }, 2000);
+            }
+        }
+
+        // Запуск приложения после загрузки DOM
+        window.addEventListener('DOMContentLoaded', () => {
+            new Calculator();
+        });
+    </script>
+</body>
+</html>
